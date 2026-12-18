@@ -1,6 +1,6 @@
 -- ============================================================
--- SefHub LOADER — F4 FREE MOUSE, ALLES UIT BIJ START
--- TRANSPARENT LOADING (game zichtbaar)
+-- SefHub LOADER — ALLES UIT BIJ START, F4 FREE MOUSE
+-- TRANSPARANT LOADING (game zichtbaar)
 -- ============================================================
 
 local Players = game:GetService("Players")
@@ -26,8 +26,8 @@ local CONFIG = {
 			image = "",
 			scriptText = [[
 -- ============================================
--- CRIMINAL SIMULATOR ESP (No Lag, alles start UIT)
--- F3 = ESP toggle, F4 = Free Mouse
+-- CRIMINAL SIMULATOR ESP — ALLES START UIT
+-- F3 = ESP toggle, F4 = free mouse
 -- ============================================
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -142,7 +142,7 @@ local panel = Instance.new("Frame")
 panel.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
 panel.BorderSizePixel = 0
 panel.Position = UDim2.new(0, 20, 0, 120)
-panel.Size = UDim2.new(0, 280, 0, 330)
+panel.Size = UDim2.new(0, 280, 0, 300)
 panel.Active = true
 panel.Draggable = true
 panel.Parent = gui
@@ -254,15 +254,21 @@ UserInputService.InputEnded:Connect(function(input)
 	end
 end)
 
--- ================= F4 = FREE MOUSE (geen knop meer) =================
+-- ================= F4 = FREE MOUSE =================
 lbl("F3 = toggle ESP", 250, false)
 lbl("F4 = free mouse", 272, false)
 
 local function setFreeMouse(state)
 	freeMouse = state
-	UserInputService.MouseBehavior = freeMouse and Enum.MouseBehavior.Default or Enum.MouseBehavior.LockCenter
-	UserInputService.MouseIconEnabled = true
+	if freeMouse then
+		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+		UserInputService.MouseIconEnabled = true
+	else
+		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+		UserInputService.MouseIconEnabled = true
+	end
 end
+setFreeMouse(false)
 
 -- ================= ESP LOGIC =================
 local function categorize(name)
@@ -1179,7 +1185,6 @@ buildCodeViewer = function(gameData)
 		end
 
 		buildFullScreenLoading(CONFIG.AppName, "Loading " .. gameData.title .. "...", CONFIG.LoadingTime, function()
-			-- Loader GUI + tabbladen weg
 			if screenGui then
 				screenGui:Destroy()
 				screenGui = nil
