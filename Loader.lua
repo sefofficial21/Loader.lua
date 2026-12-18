@@ -1,7 +1,7 @@
 -- ============================================================
--- SefHub LOADER (ENGLISH)
--- 4s Splash -> GUI -> Browse -> 4s Loading -> Game Code -> Run
--- 4s Loading (game name) -> ESP script via loadstring
+-- SefHub LOADER (ENGLISH) — FIXED CLICK / BROWSE / THUMBNAIL
+-- 4s Splash -> GUI -> Browse -> 4s Loading -> Grid -> Code Viewer
+-- 4s Loading (game name) -> ESP via loadstring
 -- F2 = open/close GUI
 -- ============================================================
 
@@ -28,7 +28,7 @@ local CONFIG = {
 			image = "", -- optional: "rbxassetid://YOUR_ID"
 			scriptText = [[
 -- ============================================
--- CRIMINAL SIMULATOR ESP (No Lag)
+-- CRIMINAL SIMULATOR ESP (Optimized / No Lag)
 -- Free Mouse + Toggle + Guard/Police/NPC + Distance 10-500
 -- ============================================
 local Players = game:GetService("Players")
@@ -505,7 +505,6 @@ local contentFrame
 local tabBarFrame
 local tabButtons = {}
 local sessionStart = os.clock()
-local loadToken = 0
 
 local C = {
 	Bg        = Color3.fromRGB(18, 18, 22),
@@ -589,6 +588,19 @@ local function getSessionTimeString()
 	return formatDuration(os.clock() - sessionStart)
 end
 
+-- Forward declarations (één keer, geen dubbele lege functie)
+local buildHomePage
+local buildScriptsPage
+local buildCodeViewer
+local buildUtilityPage
+local buildSettingsPage
+local clearContent
+local setActiveTab
+local addTab
+
+-- ============================================================
+-- FULLSCREEN LOADING (4s)
+-- ============================================================
 local function buildFullScreenLoading(titleText, subText, duration, onDone)
 	local overlay = Instance.new("Frame")
 	overlay.BackgroundColor3 = C.SplashBg
@@ -609,7 +621,7 @@ local function buildFullScreenLoading(titleText, subText, duration, onDone)
 	glow.ZIndex = 101
 	glow.Parent = overlay
 
-	local title = makeLabel(overlay, {
+	makeLabel(overlay, {
 		Text = titleText,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0.38, 0),
@@ -621,7 +633,7 @@ local function buildFullScreenLoading(titleText, subText, duration, onDone)
 		ZIndex = 102,
 	})
 
-	local sub = makeLabel(overlay, {
+	makeLabel(overlay, {
 		Text = subText,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0.48, 0),
@@ -667,7 +679,7 @@ local function buildFullScreenLoading(titleText, subText, duration, onDone)
 end
 
 -- ============================================================
--- BUILD LOADER GUI
+-- BUILD LOADER
 -- ============================================================
 local function buildLoaderGUI()
 	local existing = PlayerGui:FindFirstChild("SefHubGUI")
@@ -776,13 +788,13 @@ local function buildLoaderGUI()
 	contentFrame.Parent = mainFrame
 end
 
-local function clearContent()
+clearContent = function()
 	for _, child in ipairs(contentFrame:GetChildren()) do
 		child:Destroy()
 	end
 end
 
-local function setActiveTab(tabName)
+setActiveTab = function(tabName)
 	for name, btn in pairs(tabButtons) do
 		if name == tabName then
 			btn.TextColor3 = C.Text
@@ -795,7 +807,7 @@ local function setActiveTab(tabName)
 	end
 end
 
-local function addTab(tabName, onClick)
+addTab = function(tabName, onClick)
 	if tabButtons[tabName] then return tabButtons[tabName] end
 	local count = 0
 	for _ in pairs(tabButtons) do count = count + 1 end
@@ -816,7 +828,7 @@ end
 -- ============================================================
 -- HOME
 -- ============================================================
-local function buildHomePage()
+buildHomePage = function()
 	clearContent()
 	setActiveTab("Home")
 
@@ -902,17 +914,15 @@ local function buildHomePage()
 		BackgroundColor3 = C.Accent2,
 	})
 	round(browseBtn, 6)
-	browseBtn.MouseButton1Click:Connect(function() buildScriptsPage(true) end)
+	browseBtn.MouseButton1Click:Connect(function()
+		buildScriptsPage(true)
+	end)
 end
 
 -- ============================================================
--- SCRIPTS PAGE
+-- SCRIPTS PAGE (grid + loading)
 -- ============================================================
-local function buildCodeViewer(gameData)
-
-end
-
-local function buildScriptsPage(withLoading)
+buildScriptsPage = function(withLoading)
 	clearContent()
 	setActiveTab("Scripts")
 
@@ -1207,7 +1217,7 @@ buildCodeViewer = function(gameData)
 	end)
 end
 
-local function buildUtilityPage()
+buildUtilityPage = function()
 	clearContent()
 	setActiveTab("Utility")
 	local panel = Instance.new("Frame")
@@ -1222,7 +1232,7 @@ local function buildUtilityPage()
 	makeLabel(panel, { Text = "Tools will be added here: teleport, speed, fly, etc.", Position = UDim2.new(0, 18, 0, 40), Size = UDim2.new(1, -30, 0, 22), TextSize = 14, TextColor3 = C.Text })
 end
 
-local function buildSettingsPage()
+buildSettingsPage = function()
 	clearContent()
 	setActiveTab("Settings")
 	local panel = Instance.new("Frame")
@@ -1254,7 +1264,7 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	end
 end)
 
--- START: eerst 4s splash, dan GUI tonen
+-- START
 buildLoaderGUI()
 bindTabs()
 buildFullScreenLoading(CONFIG.AppName, CONFIG.SubTitle, CONFIG.SplashTime, function()
