@@ -1,6 +1,7 @@
 -- ============================================================
--- SefHub LOADER (ENGLISH) + 4s SPLASH + 4s GAME LOADING
--- + CRIMINAL SIMULATOR ESP (Free Mouse, Categories, Distance 10-500)
+-- SefHub LOADER (ENGLISH)
+-- 4s Splash -> GUI -> Browse -> 4s Loading -> Game Code -> Run
+-- 4s Loading (game name) -> ESP script via loadstring
 -- F2 = open/close GUI
 -- ============================================================
 
@@ -8,7 +9,6 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
-local Workspace = game:GetService("Workspace")
 local MarketplaceService = game:GetService("MarketplaceService")
 
 local LocalPlayer = Players.LocalPlayer
@@ -22,15 +22,14 @@ local CONFIG = {
 	SplashTime = 4.0,
 	LoadingTime = 4.0,
 	CrimSimPlaceId = 8240573098,
-
 	Games = {
 		{
 			title = "Criminal Simulator",
 			image = "", -- optional: "rbxassetid://YOUR_ID"
 			scriptText = [[
 -- ============================================
--- CRIMINAL SIMULATOR ESP (Optimized / No Lag)
--- Toggle panel + Free Mouse + Categories + Distance 10-500
+-- CRIMINAL SIMULATOR ESP (No Lag)
+-- Free Mouse + Toggle + Guard/Police/NPC + Distance 10-500
 -- ============================================
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -79,7 +78,7 @@ if not isCrimSim then
 	m.TextColor3 = Color3.fromRGB(255, 255, 255)
 	m.Text = "You are not in the same game"
 	m.TextXAlignment = Enum.TextXAlignment.Left
-	m.Position = UDim2.new(0, 20, 0, 50)
+	m.Position = UDim2.new(0, 20, 0, 46)
 	m.Size = UDim2.new(1, -40, 0, 22)
 	m.Parent = f
 	local sub = Instance.new("TextLabel")
@@ -89,7 +88,7 @@ if not isCrimSim then
 	sub.TextColor3 = Color3.fromRGB(200, 170, 175)
 	sub.Text = "Run this script only in Criminal Simulator."
 	sub.TextXAlignment = Enum.TextXAlignment.Left
-	sub.Position = UDim2.new(0, 20, 0, 76)
+	sub.Position = UDim2.new(0, 20, 0, 72)
 	sub.Size = UDim2.new(1, -40, 0, 18)
 	sub.Parent = f
 	local ok = Instance.new("TextButton")
@@ -192,7 +191,6 @@ makeToggle("ESP", 42, function() return espEnabled end, function(v)
 	espEnabled = v
 	for _, e in pairs(tracked) do
 		e.container.Visible = v
-		e.line.Visible = v and false
 	end
 end)
 makeToggle("Guard", 76, function() return showGuard end, function(v) showGuard = v end)
@@ -381,7 +379,6 @@ local function createESP(model, category)
 		nameLbl = nameLbl,
 		distLbl = distLbl,
 		lastVisible = false,
-		line = Instance.new("Frame"),
 	}
 end
 
@@ -502,7 +499,6 @@ print("[CrimSimESP] loaded. F3 = toggle ESP. Free mouse button on panel.")
 }
 
 local guiOpen = true
-local activeTab = "Home"
 local screenGui
 local mainFrame
 local contentFrame
@@ -524,7 +520,7 @@ local C = {
 	Card      = Color3.fromRGB(26, 26, 34),
 	CardHover = Color3.fromRGB(36, 36, 48),
 	GreenRim  = Color3.fromRGB(60, 200, 120),
-	SplashBg  = Color3.fromRGB(14, 12, 18),
+	SplashBg  = Color3.fromRGB(10, 8, 12),
 	SplashPink= Color3.fromRGB(255, 90, 120),
 	SplashGold= Color3.fromRGB(210, 170, 60),
 	SplashWhite= Color3.fromRGB(255, 255, 255),
@@ -593,27 +589,14 @@ local function getSessionTimeString()
 	return formatDuration(os.clock() - sessionStart)
 end
 
-local BuildHomePage
-local BuildScriptsPage
-local BuildCodeViewer
-local BuildUtilityPage
-local BuildSettingsPage
-local AddTab
-local SetActiveTab
-local ClearContent
-
--- ============================================================
--- 4s SPLASH SCREEN (SOLID BACKGROUND)
--- ============================================================
-local function buildSplash(onDone)
-	local splash = Instance.new("Frame")
-	splash.Name = "SefHubSplash"
-	splash.BackgroundColor3 = C.SplashBg
-	splash.BackgroundTransparency = 0
-	splash.BorderSizePixel = 0
-	splash.Size = UDim2.new(1, 0, 1, 0)
-	splash.ZIndex = 50
-	splash.Parent = screenGui
+local function buildFullScreenLoading(titleText, subText, duration, onDone)
+	local overlay = Instance.new("Frame")
+	overlay.BackgroundColor3 = C.SplashBg
+	overlay.BackgroundTransparency = 0
+	overlay.BorderSizePixel = 0
+	overlay.Size = UDim2.new(1, 0, 1, 0)
+	overlay.ZIndex = 100
+	overlay.Parent = screenGui
 
 	local glow = Instance.new("Frame")
 	glow.BackgroundColor3 = C.SplashGold
@@ -623,113 +606,70 @@ local function buildSplash(onDone)
 	glow.Position = UDim2.new(0.5, 0, 0.5, 0)
 	glow.Size = UDim2.new(1.6, 0, 0, 120)
 	glow.Rotation = -18
-	glow.ZIndex = 51
-	glow.Parent = splash
+	glow.ZIndex = 101
+	glow.Parent = overlay
 
-	local glow2 = Instance.new("Frame")
-	glow2.BackgroundColor3 = C.Accent
-	glow2.BackgroundTransparency = 0.92
-	glow2.BorderSizePixel = 0
-	glow2.AnchorPoint = Vector2.new(0.5, 0.5)
-	glow2.Position = UDim2.new(0.45, 0, 0.45, 0)
-	glow2.Size = UDim2.new(1.2, 0, 0, 90)
-	glow2.Rotation = -18
-	glow2.ZIndex = 51
-	glow2.Parent = splash
-
-	local title = makeLabel(splash, {
-		Text = CONFIG.AppName,
+	local title = makeLabel(overlay, {
+		Text = titleText,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.40, 0),
-		Size = UDim2.new(0, 700, 0, 120),
-		TextSize = 76,
+		Position = UDim2.new(0.5, 0, 0.38, 0),
+		Size = UDim2.new(0, 800, 0, 120),
+		TextSize = 72,
 		Font = Enum.Font.GothamBlack,
 		TextColor3 = C.SplashPink,
-		TextStrokeColor3 = Color3.fromRGB(40, 10, 20),
 		TextXAlignment = Enum.TextXAlignment.Center,
-		ZIndex = 52,
-		TextTransparency = 1,
-		TextStrokeTransparency = 1,
+		ZIndex = 102,
 	})
 
-	local sub = makeLabel(splash, {
-		Text = CONFIG.SubTitle,
+	local sub = makeLabel(overlay, {
+		Text = subText,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.50, 0),
-		Size = UDim2.new(0, 500, 0, 30),
+		Position = UDim2.new(0.5, 0, 0.48, 0),
+		Size = UDim2.new(0, 600, 0, 30),
 		TextSize = 18,
 		Font = Enum.Font.GothamBold,
 		TextColor3 = C.SplashWhite,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		ZIndex = 52,
-		TextTransparency = 1,
+		ZIndex = 102,
 	})
 
 	local barBg = Instance.new("Frame")
 	barBg.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
 	barBg.BorderSizePixel = 0
 	barBg.AnchorPoint = Vector2.new(0.5, 0.5)
-	barBg.Position = UDim2.new(0.5, 0, 0.63, 0)
+	barBg.Position = UDim2.new(0.5, 0, 0.60, 0)
 	barBg.Size = UDim2.new(0, 360, 0, 8)
-	barBg.ZIndex = 52
-	barBg.Parent = splash
+	barBg.ZIndex = 102
+	barBg.Parent = overlay
 	round(barBg, 4)
 
 	local barFill = Instance.new("Frame")
 	barFill.BackgroundColor3 = C.Accent
 	barFill.BorderSizePixel = 0
 	barFill.Size = UDim2.new(0, 0, 1, 0)
-	barFill.ZIndex = 53
+	barFill.ZIndex = 103
 	barFill.Parent = barBg
 	round(barFill, 4)
 
-	local tip = Instance.new("Frame")
-	tip.BackgroundColor3 = C.SplashWhite
-	tip.BorderSizePixel = 0
-	tip.AnchorPoint = Vector2.new(0.5, 0.5)
-	tip.Position = UDim2.new(1, 0, 0.5, 0)
-	tip.Size = UDim2.new(0, 10, 0, 14)
-	tip.ZIndex = 54
-	tip.Parent = barFill
-	round(tip, 5)
-
-	TweenService:Create(title, TweenInfo.new(0.6), { TextTransparency = 0, TextStrokeTransparency = 0 }):Play()
-	task.delay(0.25, function()
-		TweenService:Create(sub, TweenInfo.new(0.5), { TextTransparency = 0 }):Play()
-	end)
-
 	task.spawn(function()
 		local start = os.clock()
-		while os.clock() - start < CONFIG.SplashTime do
-			if not splash.Parent then return end
-			local alpha = (os.clock() - start) / CONFIG.SplashTime
+		while os.clock() - start < duration do
+			if not overlay.Parent then return end
+			local alpha = (os.clock() - start) / duration
 			barFill.Size = UDim2.new(alpha, 0, 1, 0)
-			local pulse = 0.5 + 0.5 * math.sin((os.clock() - start) * 6)
-			title.TextColor3 = Color3.fromRGB(
-				math.floor(255 * (0.85 + 0.15 * pulse)),
-				math.floor(90 * (0.85 + 0.15 * pulse)),
-				math.floor(120 * (0.85 + 0.15 * pulse))
-			)
 			task.wait(0.02)
 		end
 		barFill.Size = UDim2.new(1, 0, 1, 0)
-		task.wait(0.2)
-		local fadeOut = TweenService:Create(splash, TweenInfo.new(0.45), { BackgroundTransparency = 1 })
-		fadeOut:Play()
-		TweenService:Create(title, TweenInfo.new(0.45), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
-		TweenService:Create(sub, TweenInfo.new(0.45), { TextTransparency = 1 }):Play()
-		TweenService:Create(barBg, TweenInfo.new(0.45), { BackgroundTransparency = 1 }):Play()
-		TweenService:Create(barFill, TweenInfo.new(0.45), { BackgroundTransparency = 1 }):Play()
-		TweenService:Create(tip, TweenInfo.new(0.45), { BackgroundTransparency = 1 }):Play()
-		TweenService:Create(glow, TweenInfo.new(0.45), { BackgroundTransparency = 1 }):Play()
-		TweenService:Create(glow2, TweenInfo.new(0.45), { BackgroundTransparency = 1 }):Play()
-		fadeOut.Completed:Wait()
-		splash:Destroy()
+		task.wait(0.15)
+		overlay:Destroy()
 		if onDone then onDone() end
 	end)
 end
 
-local function buildGUI()
+-- ============================================================
+-- BUILD LOADER GUI
+-- ============================================================
+local function buildLoaderGUI()
 	local existing = PlayerGui:FindFirstChild("SefHubGUI")
 	if existing then existing:Destroy() end
 
@@ -740,14 +680,9 @@ local function buildGUI()
 	screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	screenGui.Parent = PlayerGui
 
-	buildSplash(function()
-		if mainFrame then mainFrame.Visible = true end
-	end)
-
 	mainFrame = Instance.new("Frame")
 	mainFrame.Name = "Main"
 	mainFrame.BackgroundColor3 = C.Bg
-	mainFrame.BackgroundTransparency = 0
 	mainFrame.BorderSizePixel = 0
 	mainFrame.Position = UDim2.new(0.5, -480, 0.5, -300)
 	mainFrame.Size = UDim2.new(0, 960, 0, 600)
@@ -841,14 +776,13 @@ local function buildGUI()
 	contentFrame.Parent = mainFrame
 end
 
-ClearContent = function()
+local function clearContent()
 	for _, child in ipairs(contentFrame:GetChildren()) do
 		child:Destroy()
 	end
 end
 
-SetActiveTab = function(tabName)
-	activeTab = tabName
+local function setActiveTab(tabName)
 	for name, btn in pairs(tabButtons) do
 		if name == tabName then
 			btn.TextColor3 = C.Text
@@ -861,7 +795,7 @@ SetActiveTab = function(tabName)
 	end
 end
 
-AddTab = function(tabName, onClick)
+local function addTab(tabName, onClick)
 	if tabButtons[tabName] then return tabButtons[tabName] end
 	local count = 0
 	for _ in pairs(tabButtons) do count = count + 1 end
@@ -879,9 +813,12 @@ AddTab = function(tabName, onClick)
 	return btn
 end
 
-BuildHomePage = function()
-	ClearContent()
-	SetActiveTab("Home")
+-- ============================================================
+-- HOME
+-- ============================================================
+local function buildHomePage()
+	clearContent()
+	setActiveTab("Home")
 
 	local user = getUserInfo()
 	local welcome = Instance.new("Frame")
@@ -965,18 +902,22 @@ BuildHomePage = function()
 		BackgroundColor3 = C.Accent2,
 	})
 	round(browseBtn, 6)
-	browseBtn.MouseButton1Click:Connect(function() BuildScriptsPage(true) end)
+	browseBtn.MouseButton1Click:Connect(function() buildScriptsPage(true) end)
 end
 
-BuildScriptsPage = function(withLoading)
-	ClearContent()
-	SetActiveTab("Scripts")
-	local token = loadToken + 1
-	loadToken = token
+-- ============================================================
+-- SCRIPTS PAGE
+-- ============================================================
+local function buildCodeViewer(gameData)
 
-	local function BuildGrid()
-		if loadToken ~= token then return end
-		ClearContent()
+end
+
+local function buildScriptsPage(withLoading)
+	clearContent()
+	setActiveTab("Scripts")
+
+	local function showGrid()
+		clearContent()
 
 		local topRow = Instance.new("Frame")
 		topRow.BackgroundTransparency = 1
@@ -991,7 +932,7 @@ BuildScriptsPage = function(withLoading)
 			BackgroundColor3 = C.Panel2,
 		})
 		round(backBtn, 6)
-		backBtn.MouseButton1Click:Connect(function() BuildHomePage() end)
+		backBtn.MouseButton1Click:Connect(function() buildHomePage() end)
 
 		makeLabel(topRow, {
 			Text = #CONFIG.Games .. " games",
@@ -1002,7 +943,7 @@ BuildScriptsPage = function(withLoading)
 			TextXAlignment = Enum.TextXAlignment.Right,
 		})
 
-		AddTab("Games", function() BuildScriptsPage(true) end)
+		addTab("Games", function() buildScriptsPage(true) end)
 
 		local scroll = Instance.new("ScrollingFrame")
 		scroll.BackgroundTransparency = 1
@@ -1025,6 +966,7 @@ BuildScriptsPage = function(withLoading)
 			card.BackgroundColor3 = C.Card
 			card.BorderSizePixel = 0
 			card.LayoutOrder = i
+			card.Active = true
 			card.Parent = scroll
 			round(card, 10)
 			local cardStroke = stroke(card, C.GreenRim, 1.5)
@@ -1035,6 +977,7 @@ BuildScriptsPage = function(withLoading)
 			img.Size = UDim2.new(1, -10, 1, -10)
 			img.Position = UDim2.new(0, 5, 0, 5)
 			img.ScaleType = Enum.ScaleType.Crop
+			img.ZIndex = 1
 			img.Parent = card
 			round(img, 8)
 
@@ -1068,18 +1011,18 @@ BuildScriptsPage = function(withLoading)
 				Font = Enum.Font.GothamBold,
 				TextColor3 = C.Text,
 				TextXAlignment = Enum.TextXAlignment.Center,
+				ZIndex = 3,
 			})
 			round(title, 6)
 			title.BackgroundTransparency = 0.25
 			title.BackgroundColor3 = C.Bg
 
-			-- Klik-laag: tekst/afbeelding blokkeren niet meer
 			local btn = makeButton(card, {
 				Text = "",
 				Position = UDim2.new(0, 0, 0, 0),
 				Size = UDim2.new(1, 0, 1, 0),
 				BackgroundTransparency = 1,
-				ZIndex = 5,
+				ZIndex = 10,
 			})
 
 			btn.MouseEnter:Connect(function()
@@ -1096,103 +1039,25 @@ BuildScriptsPage = function(withLoading)
 			end)
 
 			btn.MouseButton1Click:Connect(function()
-				print("[SefHub] Clicked game: " .. gameData.title)
-				BuildCodeViewer(gameData)
-			end)
-
-			card.InputBegan:Connect(function(input)
-				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-					print("[SefHub] Card clicked: " .. gameData.title)
-					BuildCodeViewer(gameData)
-				end
+				print("[SefHub] Clicked: " .. gameData.title)
+				buildCodeViewer(gameData)
 			end)
 		end
 	end
 
 	if withLoading then
-		local overlay = Instance.new("Frame")
-		overlay.BackgroundColor3 = C.SplashBg
-		overlay.BackgroundTransparency = 0
-		overlay.BorderSizePixel = 0
-		overlay.Size = UDim2.new(1, 0, 1, 0)
-		overlay.ZIndex = 40
-		overlay.Parent = screenGui
-
-		local glow = Instance.new("Frame")
-		glow.BackgroundColor3 = C.SplashGold
-		glow.BackgroundTransparency = 0.88
-		glow.BorderSizePixel = 0
-		glow.AnchorPoint = Vector2.new(0.5, 0.5)
-		glow.Position = UDim2.new(0.5, 0, 0.5, 0)
-		glow.Size = UDim2.new(1.6, 0, 0, 120)
-		glow.Rotation = -18
-		glow.ZIndex = 41
-		glow.Parent = overlay
-
-		makeLabel(overlay, {
-			Text = CONFIG.AppName,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, 0, 0.38, 0),
-			Size = UDim2.new(0, 700, 0, 120),
-			TextSize = 72,
-			Font = Enum.Font.GothamBlack,
-			TextColor3 = C.SplashPink,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			ZIndex = 42,
-		})
-		makeLabel(overlay, {
-			Text = "LOADING GAMES",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, 0, 0.48, 0),
-			Size = UDim2.new(0, 500, 0, 30),
-			TextSize = 18,
-			Font = Enum.Font.GothamBold,
-			TextColor3 = C.SplashWhite,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			ZIndex = 42,
-		})
-
-		local barBg = Instance.new("Frame")
-		barBg.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
-		barBg.BorderSizePixel = 0
-		barBg.AnchorPoint = Vector2.new(0.5, 0.5)
-		barBg.Position = UDim2.new(0.5, 0, 0.60, 0)
-		barBg.Size = UDim2.new(0, 360, 0, 8)
-		barBg.ZIndex = 42
-		barBg.Parent = overlay
-		round(barBg, 4)
-
-		local barFill = Instance.new("Frame")
-		barFill.BackgroundColor3 = C.Accent
-		barFill.BorderSizePixel = 0
-		barFill.Size = UDim2.new(0, 0, 1, 0)
-		barFill.ZIndex = 43
-		barFill.Parent = barBg
-		round(barFill, 4)
-
-		task.spawn(function()
-			local start = os.clock()
-			while os.clock() - start < CONFIG.LoadingTime do
-				if loadToken ~= token then return end
-				local alpha = (os.clock() - start) / CONFIG.LoadingTime
-				barFill.Size = UDim2.new(alpha, 0, 1, 0)
-				task.wait(0.02)
-			end
-			barFill.Size = UDim2.new(1, 0, 1, 0)
-			task.wait(0.15)
-			if loadToken == token then
-				overlay:Destroy()
-				BuildGrid()
-			end
-		end)
+		buildFullScreenLoading(CONFIG.AppName, "LOADING GAMES", CONFIG.LoadingTime, showGrid)
 	else
-		BuildGrid()
+		showGrid()
 	end
 end
 
-BuildCodeViewer = function(gameData)
-	ClearContent()
-	SetActiveTab("Scripts")
+-- ============================================================
+-- CODE VIEWER
+-- ============================================================
+buildCodeViewer = function(gameData)
+	clearContent()
+	setActiveTab("Scripts")
 
 	local header = Instance.new("Frame")
 	header.BackgroundColor3 = C.Panel
@@ -1210,7 +1075,7 @@ BuildCodeViewer = function(gameData)
 		BackgroundColor3 = C.Panel2,
 	})
 	round(backBtn, 6)
-	backBtn.MouseButton1Click:Connect(function() BuildScriptsPage(false) end)
+	backBtn.MouseButton1Click:Connect(function() buildScriptsPage(false) end)
 
 	makeLabel(header, {
 		Text = gameData.title .. " — ESP Script",
@@ -1324,84 +1189,7 @@ BuildCodeViewer = function(gameData)
 			return
 		end
 
-		local loadGui = Instance.new("ScreenGui")
-		loadGui.Name = "SefHubScriptLoading"
-		loadGui.ResetOnSpawn = false
-		loadGui.IgnoreGuiInset = true
-		loadGui.Parent = PlayerGui
-
-		local overlay = Instance.new("Frame")
-		overlay.BackgroundColor3 = C.SplashBg
-		overlay.BackgroundTransparency = 0
-		overlay.BorderSizePixel = 0
-		overlay.Size = UDim2.new(1, 0, 1, 0)
-		overlay.ZIndex = 60
-		overlay.Parent = loadGui
-
-		local glow = Instance.new("Frame")
-		glow.BackgroundColor3 = C.SplashGold
-		glow.BackgroundTransparency = 0.88
-		glow.BorderSizePixel = 0
-		glow.AnchorPoint = Vector2.new(0.5, 0.5)
-		glow.Position = UDim2.new(0.5, 0, 0.5, 0)
-		glow.Size = UDim2.new(1.6, 0, 0, 120)
-		glow.Rotation = -18
-		glow.ZIndex = 61
-		glow.Parent = overlay
-
-		makeLabel(overlay, {
-			Text = CONFIG.AppName,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, 0, 0.38, 0),
-			Size = UDim2.new(0, 700, 0, 120),
-			TextSize = 72,
-			Font = Enum.Font.GothamBlack,
-			TextColor3 = C.SplashPink,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			ZIndex = 62,
-		})
-		makeLabel(overlay, {
-			Text = "Loading " .. gameData.title .. "...",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, 0, 0.48, 0),
-			Size = UDim2.new(0, 600, 0, 30),
-			TextSize = 18,
-			Font = Enum.Font.GothamBold,
-			TextColor3 = C.SplashWhite,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			ZIndex = 62,
-		})
-
-		local barBg = Instance.new("Frame")
-		barBg.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
-		barBg.BorderSizePixel = 0
-		barBg.AnchorPoint = Vector2.new(0.5, 0.5)
-		barBg.Position = UDim2.new(0.5, 0, 0.60, 0)
-		barBg.Size = UDim2.new(0, 360, 0, 8)
-		barBg.ZIndex = 62
-		barBg.Parent = overlay
-		round(barBg, 4)
-
-		local barFill = Instance.new("Frame")
-		barFill.BackgroundColor3 = C.Accent
-		barFill.BorderSizePixel = 0
-		barFill.Size = UDim2.new(0, 0, 1, 0)
-		barFill.ZIndex = 63
-		barFill.Parent = barBg
-		round(barFill, 4)
-
-		task.spawn(function()
-			local start = os.clock()
-			while os.clock() - start < CONFIG.LoadingTime do
-				if not overlay.Parent then return end
-				local alpha = (os.clock() - start) / CONFIG.LoadingTime
-				barFill.Size = UDim2.new(alpha, 0, 1, 0)
-				task.wait(0.02)
-			end
-			barFill.Size = UDim2.new(1, 0, 1, 0)
-			task.wait(0.15)
-			loadGui:Destroy()
-
+		buildFullScreenLoading(CONFIG.AppName, "Loading " .. gameData.title .. "...", CONFIG.LoadingTime, function()
 			if loadstring then
 				local fn, compileErr = loadstring(gameData.scriptText)
 				if not fn then
@@ -1419,9 +1207,9 @@ BuildCodeViewer = function(gameData)
 	end)
 end
 
-BuildUtilityPage = function()
-	ClearContent()
-	SetActiveTab("Utility")
+local function buildUtilityPage()
+	clearContent()
+	setActiveTab("Utility")
 	local panel = Instance.new("Frame")
 	panel.BackgroundColor3 = C.Panel
 	panel.BorderSizePixel = 0
@@ -1434,9 +1222,9 @@ BuildUtilityPage = function()
 	makeLabel(panel, { Text = "Tools will be added here: teleport, speed, fly, etc.", Position = UDim2.new(0, 18, 0, 40), Size = UDim2.new(1, -30, 0, 22), TextSize = 14, TextColor3 = C.Text })
 end
 
-BuildSettingsPage = function()
-	ClearContent()
-	SetActiveTab("Settings")
+local function buildSettingsPage()
+	clearContent()
+	setActiveTab("Settings")
 	local panel = Instance.new("Frame")
 	panel.BackgroundColor3 = C.Panel
 	panel.BorderSizePixel = 0
@@ -1450,10 +1238,10 @@ BuildSettingsPage = function()
 end
 
 local function bindTabs()
-	tabButtons["Home"].MouseButton1Click:Connect(function() BuildHomePage() end)
-	tabButtons["Scripts"].MouseButton1Click:Connect(function() BuildScriptsPage(false) end)
-	tabButtons["Utility"].MouseButton1Click:Connect(function() BuildUtilityPage() end)
-	tabButtons["Settings"].MouseButton1Click:Connect(function() BuildSettingsPage() end)
+	tabButtons["Home"].MouseButton1Click:Connect(function() buildHomePage() end)
+	tabButtons["Scripts"].MouseButton1Click:Connect(function() buildScriptsPage(false) end)
+	tabButtons["Utility"].MouseButton1Click:Connect(function() buildUtilityPage() end)
+	tabButtons["Settings"].MouseButton1Click:Connect(function() buildSettingsPage() end)
 end
 
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
@@ -1466,8 +1254,12 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	end
 end)
 
-buildGUI()
+-- START: eerst 4s splash, dan GUI tonen
+buildLoaderGUI()
 bindTabs()
-BuildHomePage()
+buildFullScreenLoading(CONFIG.AppName, CONFIG.SubTitle, CONFIG.SplashTime, function()
+	mainFrame.Visible = true
+	buildHomePage()
+end)
 
-print("[SefHub] GUI loaded. F2 = open/close. User: " .. LocalPlayer.Name)
+print("[SefHub] loaded. F2 = open/close. User: " .. LocalPlayer.Name)
