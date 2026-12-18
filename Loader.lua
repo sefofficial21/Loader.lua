@@ -1,6 +1,6 @@
 -- ============================================================
--- SefHub LOADER — TRANSPARENT LOADING (GAME ZICHTBAAR)
--- Na laden: tabbladen weg, alleen ESP GUI over
+-- SefHub LOADER — F4 FREE MOUSE, ALLES UIT BIJ START
+-- TRANSPARENT LOADING (game zichtbaar)
 -- ============================================================
 
 local Players = game:GetService("Players")
@@ -23,10 +23,11 @@ local CONFIG = {
 	Games = {
 		{
 			title = "Criminal Simulator",
-			image = "", -- optional: "rbxassetid://YOUR_ID"
+			image = "",
 			scriptText = [[
 -- ============================================
--- CRIMINAL SIMULATOR ESP (No Lag)
+-- CRIMINAL SIMULATOR ESP (No Lag, alles start UIT)
+-- F3 = ESP toggle, F4 = Free Mouse
 -- ============================================
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -103,11 +104,13 @@ if not isCrimSim then
 	return
 end
 
-local espEnabled = true
-local showGuard = true
-local showPolice = true
-local showNPC = true
+-- ================= ALLES START UIT =================
+local espEnabled = false
+local showGuard = false
+local showPolice = false
+local showNPC = false
 local maxDistance = 500
+local freeMouse = false
 
 local GuardNames  = { "Guard", "Beveiliger", "Security", "Wachter" }
 local PoliceNames = { "Police", "Politie", "Cop", "Agent", "Officer" }
@@ -251,30 +254,17 @@ UserInputService.InputEnded:Connect(function(input)
 	end
 end)
 
-local freeMouse = false
-local freeBtn = Instance.new("TextButton")
-freeBtn.BackgroundColor3 = Color3.fromRGB(30,30,38)
-freeBtn.BorderSizePixel = 0
-freeBtn.AutoButtonColor = false
-freeBtn.Font = Enum.Font.GothamBold
-freeBtn.TextSize = 13
-freeBtn.TextColor3 = Color3.fromRGB(235,235,245)
-freeBtn.Text = "FREE MOUSE: OFF"
-freeBtn.Position = UDim2.new(0, 16, 0, 250)
-freeBtn.Size = UDim2.new(1, -32, 0, 28)
-freeBtn.Parent = panel
-local fbc = Instance.new("UICorner"); fbc.CornerRadius = UDim.new(0,6); fbc.Parent = freeBtn
+-- ================= F4 = FREE MOUSE (geen knop meer) =================
+lbl("F3 = toggle ESP", 250, false)
+lbl("F4 = free mouse", 272, false)
 
-freeBtn.MouseButton1Click:Connect(function()
-	freeMouse = not freeMouse
-	freeBtn.Text = "FREE MOUSE: " .. (freeMouse and "ON" or "OFF")
-	freeBtn.BackgroundColor3 = freeMouse and Color3.fromRGB(180,30,45) or Color3.fromRGB(30,30,38)
+local function setFreeMouse(state)
+	freeMouse = state
 	UserInputService.MouseBehavior = freeMouse and Enum.MouseBehavior.Default or Enum.MouseBehavior.LockCenter
 	UserInputService.MouseIconEnabled = true
-end)
+end
 
-lbl("F3 = toggle ESP", 292, false)
-
+-- ================= ESP LOGIC =================
 local function categorize(name)
 	local lower = name:lower()
 	for _, n in ipairs(GuardNames) do
@@ -469,6 +459,8 @@ UserInputService.InputBegan:Connect(function(input, gp)
 		for _, e in pairs(tracked) do
 			e.container.Visible = espEnabled
 		end
+	elseif input.KeyCode == Enum.KeyCode.F4 then
+		setFreeMouse(not freeMouse)
 	end
 end)
 
@@ -489,7 +481,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end)
 end)
 
-print("[CrimSimESP] loaded. F3 = toggle ESP. Free mouse on panel.")
+print("[CrimSimESP] loaded. All OFF. F3 = ESP toggle, F4 = free mouse.")
 ]],
 		},
 	},
@@ -595,12 +587,12 @@ local setActiveTab
 local addTab
 
 -- ============================================================
--- TRANSPARANTE LOADING (GAME ZICHTBAAR ERACHTER)
+-- TRANSPARANT LOADING (game zichtbaar)
 -- ============================================================
 local function buildFullScreenLoading(titleText, subText, duration, onDone)
 	local overlay = Instance.new("Frame")
 	overlay.BackgroundColor3 = Color3.fromRGB(6, 6, 10)
-	overlay.BackgroundTransparency = 0.45 -- game blijft zichtbaar achter
+	overlay.BackgroundTransparency = 0.45
 	overlay.BorderSizePixel = 0
 	overlay.Size = UDim2.new(1, 0, 1, 0)
 	overlay.ZIndex = 1000
@@ -1186,9 +1178,8 @@ buildCodeViewer = function(gameData)
 			return
 		end
 
-		-- 4s transparante loading, daarna loader weg en script uitvoeren
 		buildFullScreenLoading(CONFIG.AppName, "Loading " .. gameData.title .. "...", CONFIG.LoadingTime, function()
-			-- Verwijder de hele loader GUI inclusief tabbladen
+			-- Loader GUI + tabbladen weg
 			if screenGui then
 				screenGui:Destroy()
 				screenGui = nil
@@ -1242,7 +1233,7 @@ buildSettingsPage = function()
 	round(panel, 10)
 	stroke(panel, C.Border, 1)
 	makeLabel(panel, { Text = "SETTINGS", Position = UDim2.new(0, 18, 0, 12), Size = UDim2.new(0, 200, 0, 16), TextSize = 11, TextColor3 = C.Muted })
-	makeLabel(panel, { Text = "F2 = open/close GUI. F3 = ESP toggle.", Position = UDim2.new(0, 18, 0, 40), Size = UDim2.new(1, -30, 0, 22), TextSize = 14, TextColor3 = C.Text })
+	makeLabel(panel, { Text = "F2 = open/close GUI. F3 = ESP toggle. F4 = free mouse.", Position = UDim2.new(0, 18, 0, 40), Size = UDim2.new(1, -30, 0, 22), TextSize = 14, TextColor3 = C.Text })
 end
 
 local function bindTabs()
