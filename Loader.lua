@@ -1,5 +1,6 @@
 -- ============================================================
--- SefHub LOADER — FINAL (CLICK 100% FIXED, TITLE + IMAGE)
+-- SefHub LOADER — TRANSPARENT LOADING (GAME ZICHTBAAR)
+-- Na laden: tabbladen weg, alleen ESP GUI over
 -- ============================================================
 
 local Players = game:GetService("Players")
@@ -25,7 +26,7 @@ local CONFIG = {
 			image = "", -- optional: "rbxassetid://YOUR_ID"
 			scriptText = [[
 -- ============================================
--- CRIMINAL SIMULATOR ESP
+-- CRIMINAL SIMULATOR ESP (No Lag)
 -- ============================================
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -36,6 +37,7 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local LocalPlayer = Players.LocalPlayer
 local Camera = Workspace.CurrentCamera
 local EXPECTED_PLACE_ID = 8240573098
+
 local okInfo, productInfo = pcall(function()
 	return MarketplaceService:GetProductInfo(game.PlaceId, Enum.InfoType.Asset)
 end)
@@ -487,7 +489,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end)
 end)
 
-print("[CrimSimESP] loaded. F3 = toggle ESP.")
+print("[CrimSimESP] loaded. F3 = toggle ESP. Free mouse on panel.")
 ]],
 		},
 	},
@@ -592,24 +594,27 @@ local clearContent
 local setActiveTab
 local addTab
 
+-- ============================================================
+-- TRANSPARANTE LOADING (GAME ZICHTBAAR ERACHTER)
+-- ============================================================
 local function buildFullScreenLoading(titleText, subText, duration, onDone)
 	local overlay = Instance.new("Frame")
-	overlay.BackgroundColor3 = C.SplashBg
-	overlay.BackgroundTransparency = 0
+	overlay.BackgroundColor3 = Color3.fromRGB(6, 6, 10)
+	overlay.BackgroundTransparency = 0.45 -- game blijft zichtbaar achter
 	overlay.BorderSizePixel = 0
 	overlay.Size = UDim2.new(1, 0, 1, 0)
-	overlay.ZIndex = 100
+	overlay.ZIndex = 1000
 	overlay.Parent = screenGui
 
 	local glow = Instance.new("Frame")
 	glow.BackgroundColor3 = C.SplashGold
-	glow.BackgroundTransparency = 0.88
+	glow.BackgroundTransparency = 0.82
 	glow.BorderSizePixel = 0
 	glow.AnchorPoint = Vector2.new(0.5, 0.5)
 	glow.Position = UDim2.new(0.5, 0, 0.5, 0)
 	glow.Size = UDim2.new(1.6, 0, 0, 120)
 	glow.Rotation = -18
-	glow.ZIndex = 101
+	glow.ZIndex = 1001
 	glow.Parent = overlay
 
 	makeLabel(overlay, {
@@ -620,8 +625,9 @@ local function buildFullScreenLoading(titleText, subText, duration, onDone)
 		TextSize = 72,
 		Font = Enum.Font.GothamBlack,
 		TextColor3 = C.SplashPink,
+		TextStrokeColor3 = Color3.fromRGB(40, 10, 20),
 		TextXAlignment = Enum.TextXAlignment.Center,
-		ZIndex = 102,
+		ZIndex = 1002,
 	})
 	makeLabel(overlay, {
 		Text = subText,
@@ -631,17 +637,19 @@ local function buildFullScreenLoading(titleText, subText, duration, onDone)
 		TextSize = 18,
 		Font = Enum.Font.GothamBold,
 		TextColor3 = C.SplashWhite,
+		TextStrokeTransparency = 0.2,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		ZIndex = 102,
+		ZIndex = 1002,
 	})
 
 	local barBg = Instance.new("Frame")
-	barBg.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+	barBg.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+	barBg.BackgroundTransparency = 0.2
 	barBg.BorderSizePixel = 0
 	barBg.AnchorPoint = Vector2.new(0.5, 0.5)
 	barBg.Position = UDim2.new(0.5, 0, 0.60, 0)
 	barBg.Size = UDim2.new(0, 360, 0, 8)
-	barBg.ZIndex = 102
+	barBg.ZIndex = 1002
 	barBg.Parent = overlay
 	round(barBg, 4)
 
@@ -649,7 +657,7 @@ local function buildFullScreenLoading(titleText, subText, duration, onDone)
 	barFill.BackgroundColor3 = C.Accent
 	barFill.BorderSizePixel = 0
 	barFill.Size = UDim2.new(0, 0, 1, 0)
-	barFill.ZIndex = 103
+	barFill.ZIndex = 1003
 	barFill.Parent = barBg
 	round(barFill, 4)
 
@@ -668,6 +676,9 @@ local function buildFullScreenLoading(titleText, subText, duration, onDone)
 	end)
 end
 
+-- ============================================================
+-- BUILD LOADER
+-- ============================================================
 local function buildLoaderGUI()
 	local existing = PlayerGui:FindFirstChild("SefHubGUI")
 	if existing then existing:Destroy() end
@@ -962,7 +973,6 @@ buildScriptsPage = function(withLoading)
 			round(card, 10)
 			local cardStroke = stroke(card, C.GreenRim, 1.5)
 
-			-- Achtergrond fallback "CS"
 			local fallbackLabel = makeLabel(card, {
 				Text = "CS",
 				Position = UDim2.new(0, 0, 0, 0),
@@ -975,7 +985,6 @@ buildScriptsPage = function(withLoading)
 				ZIndex = 1,
 			})
 
-			-- Afbeelding
 			local img = Instance.new("ImageLabel")
 			img.BackgroundColor3 = C.Panel2
 			img.BorderSizePixel = 0
@@ -983,7 +992,6 @@ buildScriptsPage = function(withLoading)
 			img.Position = UDim2.new(0, 5, 0, 5)
 			img.ScaleType = Enum.ScaleType.Crop
 			img.ZIndex = 2
-			img.BackgroundTransparency = 0
 			img.Parent = card
 			round(img, 8)
 
@@ -992,18 +1000,8 @@ buildScriptsPage = function(withLoading)
 				fallbackLabel.Visible = false
 			else
 				img.Image = string.format("rbxthumb://type=GameIcon&id=%d&w=512&h=512", CONFIG.CrimSimPlaceId)
-				-- Als de afbeelding niet laadt, blijft de afbeelding transparant en zie je CS
-				img.ImageTransparency = 0
-				task.delay(0.5, function()
-					if img.Image == "" then
-						fallbackLabel.Visible = true
-					else
-						fallbackLabel.Visible = false
-					end
-				end)
 			end
 
-			-- Titel altijd zichtbaar
 			local title = makeLabel(card, {
 				Text = gameData.title,
 				Position = UDim2.new(0, 0, 1, -28),
@@ -1018,7 +1016,6 @@ buildScriptsPage = function(withLoading)
 			title.BackgroundTransparency = 0.15
 			title.BackgroundColor3 = C.Bg
 
-			-- Knop bovenop ALLES
 			local btn = Instance.new("TextButton")
 			btn.Name = "ClickBtn"
 			btn.BackgroundTransparency = 1
@@ -1044,14 +1041,6 @@ buildScriptsPage = function(withLoading)
 			btn.MouseButton1Click:Connect(function()
 				print("[SefHub] Clicked: " .. gameData.title)
 				buildCodeViewer(gameData)
-			end)
-
-			-- Extra fallback op kaart
-			card.InputBegan:Connect(function(input)
-				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-					print("[SefHub] Card clicked: " .. gameData.title)
-					buildCodeViewer(gameData)
-				end
 			end)
 		end
 	end
@@ -1197,7 +1186,18 @@ buildCodeViewer = function(gameData)
 			return
 		end
 
+		-- 4s transparante loading, daarna loader weg en script uitvoeren
 		buildFullScreenLoading(CONFIG.AppName, "Loading " .. gameData.title .. "...", CONFIG.LoadingTime, function()
+			-- Verwijder de hele loader GUI inclusief tabbladen
+			if screenGui then
+				screenGui:Destroy()
+				screenGui = nil
+			end
+			mainFrame = nil
+			contentFrame = nil
+			tabBarFrame = nil
+			tabButtons = {}
+
 			if loadstring then
 				local fn, compileErr = loadstring(gameData.scriptText)
 				if not fn then
