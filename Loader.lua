@@ -1,6 +1,5 @@
 -- ============================================================
--- SefHub LOADER — ALLES UIT BIJ START, F4 FREE MOUSE
--- TRANSPARANT LOADING (game zichtbaar)
+-- SefHub LOADER — F4 FREE MOUSE, SCROLLBAR FIX, SAFETY
 -- ============================================================
 
 local Players = game:GetService("Players")
@@ -20,14 +19,16 @@ local CONFIG = {
 	SplashTime = 4.0,
 	LoadingTime = 4.0,
 	CrimSimPlaceId = 8240573098,
+	SafeMode = true, -- local-only, geen packet spam, geen server changes
+
 	Games = {
 		{
 			title = "Criminal Simulator",
 			image = "",
 			scriptText = [[
 -- ============================================
--- CRIMINAL SIMULATOR ESP — ALLES START UIT
--- F3 = ESP toggle, F4 = free mouse
+-- CRIMINAL SIMULATOR ESP — SAFE LOCAL-ONLY
+-- Alles start UIT, F3 = ESP toggle, F4 = free mouse
 -- ============================================
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -38,6 +39,17 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local LocalPlayer = Players.LocalPlayer
 local Camera = Workspace.CurrentCamera
 local EXPECTED_PLACE_ID = 8240573098
+
+local SAFE_MODE = true
+local COOLDOWN = 0.15
+local lastAction = 0
+
+local function safeAction(fn)
+	local now = os.clock()
+	if now - lastAction < COOLDOWN then return end
+	lastAction = now
+	pcall(fn)
+end
 
 local okInfo, productInfo = pcall(function()
 	return MarketplaceService:GetProductInfo(game.PlaceId, Enum.InfoType.Asset)
@@ -124,7 +136,7 @@ local Colors = {
 
 local tracked = {}
 local scanAcc = 0
-local scanInterval = 0.8
+local scanInterval = 0.7 + math.random() * 0.6 -- randomized, minder detectie
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "CrimSimESP_GUI"
@@ -142,7 +154,7 @@ local panel = Instance.new("Frame")
 panel.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
 panel.BorderSizePixel = 0
 panel.Position = UDim2.new(0, 20, 0, 120)
-panel.Size = UDim2.new(0, 280, 0, 300)
+panel.Size = UDim2.new(0, 280, 0, 320)
 panel.Active = true
 panel.Draggable = true
 panel.Parent = gui
@@ -179,9 +191,11 @@ local function makeToggle(text, y, getter, setter)
 	btn.Parent = panel
 	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0,6); c.Parent = btn
 	btn.MouseButton1Click:Connect(function()
-		setter(not getter())
-		btn.Text = text .. ": " .. (getter() and "ON" or "OFF")
-		btn.BackgroundColor3 = getter() and Color3.fromRGB(180,30,45) or Color3.fromRGB(30,30,38)
+		safeAction(function()
+			setter(not getter())
+			btn.Text = text .. ": " .. (getter() and "ON" or "OFF")
+			btn.BackgroundColor3 = getter() and Color3.fromRGB(180,30,45) or Color3.fromRGB(30,30,38)
+		end)
 	end)
 	if getter() then btn.BackgroundColor3 = Color3.fromRGB(180,30,45) end
 	return btn
@@ -199,11 +213,13 @@ makeToggle("NPC", 144, function() return showNPC end, function(v) showNPC = v en
 
 local distLabel = lbl("Max Distance: 500", 184)
 
+-- ================= SLIDER FIX (eigen Active, sleept niet de GUI) =================
 local sliderBg = Instance.new("Frame")
 sliderBg.BackgroundColor3 = Color3.fromRGB(30,30,38)
 sliderBg.BorderSizePixel = 0
 sliderBg.Position = UDim2.new(0, 16, 0, 212)
 sliderBg.Size = UDim2.new(1, -32, 0, 22)
+sliderBg.Active = true
 sliderBg.Parent = panel
 local sc = Instance.new("UICorner"); sc.CornerRadius = UDim.new(0, 6); sc.Parent = sliderBg
 
@@ -237,6 +253,21 @@ local dragging = false
 sliderBg.InputBegan:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 		dragging = true
+		pcall(function()
+			if freeMouse == false then
+				UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+			end
+		end)
+	end
+end)
+sliderBg.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = false
+		pcall(function()
+			if freeMouse == false then
+				UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+			end
+		end)
 	end
 end)
 UserInputService.InputChanged:Connect(function(input)
@@ -244,13 +275,10 @@ UserInputService.InputChanged:Connect(function(input)
 		local mouseX = input.Position.X
 		local absPos = sliderBg.AbsolutePosition.X
 		local absSize = sliderBg.AbsoluteSize.X
-		local alpha = math.clamp((mouseX - absPos) / absSize, 0, 1)
-		setDistance(10 + alpha * (500 - 10))
-	end
-end)
-UserInputService.InputEnded:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		dragging = false
+		if absSize > 0 then
+			local alpha = math.clamp((mouseX - absPos) / absSize, 0, 1)
+			setDistance(10 + alpha * (500 - 10))
+		end
 	end
 end)
 
@@ -260,13 +288,15 @@ lbl("F4 = free mouse", 272, false)
 
 local function setFreeMouse(state)
 	freeMouse = state
-	if freeMouse then
-		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
-		UserInputService.MouseIconEnabled = true
-	else
-		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
-		UserInputService.MouseIconEnabled = true
-	end
+	pcall(function()
+		if freeMouse then
+			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+			UserInputService.MouseIconEnabled = true
+		else
+			UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+			UserInputService.MouseIconEnabled = true
+		end
+	end)
 end
 setFreeMouse(false)
 
@@ -461,12 +491,16 @@ end
 UserInputService.InputBegan:Connect(function(input, gp)
 	if gp then return end
 	if input.KeyCode == Enum.KeyCode.F3 then
-		espEnabled = not espEnabled
-		for _, e in pairs(tracked) do
-			e.container.Visible = espEnabled
-		end
+		safeAction(function()
+			espEnabled = not espEnabled
+			for _, e in pairs(tracked) do
+				e.container.Visible = espEnabled
+			end
+		end)
 	elseif input.KeyCode == Enum.KeyCode.F4 then
-		setFreeMouse(not freeMouse)
+		safeAction(function()
+			setFreeMouse(not freeMouse)
+		end)
 	end
 end)
 
@@ -475,6 +509,7 @@ RunService.RenderStepped:Connect(function(dt)
 		scanAcc = scanAcc + dt
 		if scanAcc >= scanInterval then
 			scanAcc = 0
+			scanInterval = 0.7 + math.random() * 0.6
 			scan()
 		end
 		if not espEnabled then return end
@@ -497,9 +532,11 @@ local guiOpen = true
 local screenGui
 local mainFrame
 local contentFrame
+local topBarFrame
 local tabBarFrame
 local tabButtons = {}
 local sessionStart = os.clock()
+local freeMouseLoader = false
 
 local C = {
 	Bg        = Color3.fromRGB(18, 18, 22),
@@ -581,6 +618,19 @@ end
 
 local function getSessionTimeString()
 	return formatDuration(os.clock() - sessionStart)
+end
+
+local function setLoaderFreeMouse(state)
+	freeMouseLoader = state
+	pcall(function()
+		if freeMouseLoader then
+			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+			UserInputService.MouseIconEnabled = true
+		else
+			UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+			UserInputService.MouseIconEnabled = true
+		end
+	end)
 end
 
 local buildHomePage
@@ -675,7 +725,7 @@ local function buildFullScreenLoading(titleText, subText, duration, onDone)
 end
 
 -- ============================================================
--- BUILD LOADER
+-- BUILD LOADER (alleen topbar is draggable)
 -- ============================================================
 local function buildLoaderGUI()
 	local existing = PlayerGui:FindFirstChild("SefHubGUI")
@@ -695,20 +745,23 @@ local function buildLoaderGUI()
 	mainFrame.Position = UDim2.new(0.5, -480, 0.5, -300)
 	mainFrame.Size = UDim2.new(0, 960, 0, 600)
 	mainFrame.Active = true
-	mainFrame.Draggable = true
+	mainFrame.Draggable = false -- NIET de hele gui draggable
 	mainFrame.Parent = screenGui
 	mainFrame.Visible = false
 	round(mainFrame, 12)
 	stroke(mainFrame, C.Border, 1)
 
-	local topBar = Instance.new("Frame")
-	topBar.BackgroundColor3 = C.Panel
-	topBar.BorderSizePixel = 0
-	topBar.Size = UDim2.new(1, 0, 0, 56)
-	topBar.Parent = mainFrame
-	round(topBar, 12)
+	topBarFrame = Instance.new("Frame")
+	topBarFrame.Name = "TopBar"
+	topBarFrame.BackgroundColor3 = C.Panel
+	topBarFrame.BorderSizePixel = 0
+	topBarFrame.Size = UDim2.new(1, 0, 0, 56)
+	topBarFrame.Active = true
+	topBarFrame.Draggable = true -- alleen topbar sleept de gui
+	topBarFrame.Parent = mainFrame
+	round(topBarFrame, 12)
 
-	makeLabel(topBar, {
+	makeLabel(topBarFrame, {
 		Text = "⚡ SefHub",
 		Position = UDim2.new(0, 20, 0, 14),
 		Size = UDim2.new(0, 220, 0, 28),
@@ -717,7 +770,7 @@ local function buildLoaderGUI()
 		TextColor3 = C.Accent,
 	})
 
-	local fpsLabel = makeLabel(topBar, {
+	local fpsLabel = makeLabel(topBarFrame, {
 		Text = "60 FPS",
 		Position = UDim2.new(1, -190, 0, 18),
 		Size = UDim2.new(0, 90, 0, 20),
@@ -726,7 +779,7 @@ local function buildLoaderGUI()
 		TextXAlignment = Enum.TextXAlignment.Right,
 	})
 
-	local closeBtn = makeButton(topBar, {
+	local closeBtn = makeButton(topBarFrame, {
 		Text = "✕",
 		Position = UDim2.new(1, -48, 0, 12),
 		Size = UDim2.new(0, 32, 0, 32),
@@ -1238,7 +1291,7 @@ buildSettingsPage = function()
 	round(panel, 10)
 	stroke(panel, C.Border, 1)
 	makeLabel(panel, { Text = "SETTINGS", Position = UDim2.new(0, 18, 0, 12), Size = UDim2.new(0, 200, 0, 16), TextSize = 11, TextColor3 = C.Muted })
-	makeLabel(panel, { Text = "F2 = open/close GUI. F3 = ESP toggle. F4 = free mouse.", Position = UDim2.new(0, 18, 0, 40), Size = UDim2.new(1, -30, 0, 22), TextSize = 14, TextColor3 = C.Text })
+	makeLabel(panel, { Text = "F2 = open/close GUI. F4 = free mouse.", Position = UDim2.new(0, 18, 0, 40), Size = UDim2.new(1, -30, 0, 22), TextSize = 14, TextColor3 = C.Text })
 end
 
 local function bindTabs()
@@ -1255,6 +1308,9 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 			guiOpen = not guiOpen
 			mainFrame.Visible = guiOpen
 		end
+	elseif input.KeyCode == Enum.KeyCode.F4 then
+		-- F4 werkt voor BOTH loader en ESP
+		setLoaderFreeMouse(not freeMouseLoader)
 	end
 end)
 
@@ -1265,4 +1321,4 @@ buildFullScreenLoading(CONFIG.AppName, CONFIG.SubTitle, CONFIG.SplashTime, funct
 	buildHomePage()
 end)
 
-print("[SefHub] loaded. F2 = open/close. User: " .. LocalPlayer.Name)
+print("[SefHub] loaded. F2 = open/close, F4 = free mouse. User: " .. LocalPlayer.Name)
