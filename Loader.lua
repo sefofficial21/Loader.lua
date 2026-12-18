@@ -1,5 +1,5 @@
 -- ============================================================
--- SefHub LOADER (ENGLISH) — FIXED CLICK / BROWSE / THUMBNAIL
+-- SefHub LOADER (ENGLISH) — FINAL FIXED VERSION
 -- 4s Splash -> GUI -> Browse -> 4s Loading -> Grid -> Code Viewer
 -- 4s Loading (game name) -> ESP via loadstring
 -- F2 = open/close GUI
@@ -588,7 +588,7 @@ local function getSessionTimeString()
 	return formatDuration(os.clock() - sessionStart)
 end
 
--- Forward declarations (één keer, geen dubbele lege functie)
+-- Forward declarations
 local buildHomePage
 local buildScriptsPage
 local buildCodeViewer
@@ -679,7 +679,7 @@ local function buildFullScreenLoading(titleText, subText, duration, onDone)
 end
 
 -- ============================================================
--- BUILD LOADER
+-- BUILD LOADER GUI
 -- ============================================================
 local function buildLoaderGUI()
 	local existing = PlayerGui:FindFirstChild("SefHubGUI")
@@ -920,7 +920,7 @@ buildHomePage = function()
 end
 
 -- ============================================================
--- SCRIPTS PAGE (grid + loading)
+-- SCRIPTS PAGE
 -- ============================================================
 buildScriptsPage = function(withLoading)
 	clearContent()
