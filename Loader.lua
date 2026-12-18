@@ -1,8 +1,5 @@
 -- ============================================================
--- SefHub LOADER (ENGLISH) — FINAL FIXED VERSION
--- 4s Splash -> GUI -> Browse -> 4s Loading -> Grid -> Code Viewer
--- 4s Loading (game name) -> ESP via loadstring
--- F2 = open/close GUI
+-- SefHub LOADER — FIXED CLICK + TITLE + THUMBNAIL
 -- ============================================================
 
 local Players = game:GetService("Players")
@@ -29,7 +26,6 @@ local CONFIG = {
 			scriptText = [[
 -- ============================================
 -- CRIMINAL SIMULATOR ESP (Optimized / No Lag)
--- Free Mouse + Toggle + Guard/Police/NPC + Distance 10-500
 -- ============================================
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -39,7 +35,6 @@ local MarketplaceService = game:GetService("MarketplaceService")
 
 local LocalPlayer = Players.LocalPlayer
 local Camera = Workspace.CurrentCamera
-
 local EXPECTED_PLACE_ID = 8240573098
 local okInfo, productInfo = pcall(function()
 	return MarketplaceService:GetProductInfo(game.PlaceId, Enum.InfoType.Asset)
@@ -492,7 +487,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end)
 end)
 
-print("[CrimSimESP] loaded. F3 = toggle ESP. Free mouse button on panel.")
+print("[CrimSimESP] loaded. F3 = toggle ESP.")
 ]],
 		},
 	},
@@ -588,7 +583,6 @@ local function getSessionTimeString()
 	return formatDuration(os.clock() - sessionStart)
 end
 
--- Forward declarations
 local buildHomePage
 local buildScriptsPage
 local buildCodeViewer
@@ -598,9 +592,6 @@ local clearContent
 local setActiveTab
 local addTab
 
--- ============================================================
--- FULLSCREEN LOADING (4s)
--- ============================================================
 local function buildFullScreenLoading(titleText, subText, duration, onDone)
 	local overlay = Instance.new("Frame")
 	overlay.BackgroundColor3 = C.SplashBg
@@ -632,7 +623,6 @@ local function buildFullScreenLoading(titleText, subText, duration, onDone)
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 102,
 	})
-
 	makeLabel(overlay, {
 		Text = subText,
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -678,9 +668,6 @@ local function buildFullScreenLoading(titleText, subText, duration, onDone)
 	end)
 end
 
--- ============================================================
--- BUILD LOADER GUI
--- ============================================================
 local function buildLoaderGUI()
 	local existing = PlayerGui:FindFirstChild("SefHubGUI")
 	if existing then existing:Destroy() end
@@ -825,9 +812,6 @@ addTab = function(tabName, onClick)
 	return btn
 end
 
--- ============================================================
--- HOME
--- ============================================================
 buildHomePage = function()
 	clearContent()
 	setActiveTab("Home")
@@ -919,9 +903,6 @@ buildHomePage = function()
 	end)
 end
 
--- ============================================================
--- SCRIPTS PAGE
--- ============================================================
 buildScriptsPage = function(withLoading)
 	clearContent()
 	setActiveTab("Scripts")
@@ -1011,6 +992,12 @@ buildScriptsPage = function(withLoading)
 				img.ImageLoaded:Connect(function()
 					fallbackLabel.Visible = false
 				end)
+				-- Als afbeelding binnen 1 sec niet laadt, toon alleen fallback
+				task.delay(1, function()
+					if img.ImageTransparency < 1 then
+						fallbackLabel.Visible = false
+					end
+				end)
 			end
 
 			local title = makeLabel(card, {
@@ -1027,12 +1014,14 @@ buildScriptsPage = function(withLoading)
 			title.BackgroundTransparency = 0.25
 			title.BackgroundColor3 = C.Bg
 
+			-- Klik-laag BOVENOP, Active = true
 			local btn = makeButton(card, {
 				Text = "",
 				Position = UDim2.new(0, 0, 0, 0),
 				Size = UDim2.new(1, 0, 1, 0),
 				BackgroundTransparency = 1,
 				ZIndex = 10,
+				Active = true,
 			})
 
 			btn.MouseEnter:Connect(function()
@@ -1052,6 +1041,14 @@ buildScriptsPage = function(withLoading)
 				print("[SefHub] Clicked: " .. gameData.title)
 				buildCodeViewer(gameData)
 			end)
+
+			-- Fallback: klik direct op de kaart
+			card.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					print("[SefHub] Card clicked: " .. gameData.title)
+					buildCodeViewer(gameData)
+				end
+			end)
 		end
 	end
 
@@ -1062,9 +1059,6 @@ buildScriptsPage = function(withLoading)
 	end
 end
 
--- ============================================================
--- CODE VIEWER
--- ============================================================
 buildCodeViewer = function(gameData)
 	clearContent()
 	setActiveTab("Scripts")
@@ -1264,7 +1258,6 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	end
 end)
 
--- START
 buildLoaderGUI()
 bindTabs()
 buildFullScreenLoading(CONFIG.AppName, CONFIG.SubTitle, CONFIG.SplashTime, function()
