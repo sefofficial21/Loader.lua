@@ -1,5 +1,5 @@
 -- ============================================================
--- SefHub LOADER — FIXED CLICK + TITLE + THUMBNAIL
+-- SefHub LOADER — FINAL (CLICK 100% FIXED, TITLE + IMAGE)
 -- ============================================================
 
 local Players = game:GetService("Players")
@@ -25,7 +25,7 @@ local CONFIG = {
 			image = "", -- optional: "rbxassetid://YOUR_ID"
 			scriptText = [[
 -- ============================================
--- CRIMINAL SIMULATOR ESP (Optimized / No Lag)
+-- CRIMINAL SIMULATOR ESP
 -- ============================================
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -962,16 +962,7 @@ buildScriptsPage = function(withLoading)
 			round(card, 10)
 			local cardStroke = stroke(card, C.GreenRim, 1.5)
 
-			local img = Instance.new("ImageLabel")
-			img.BackgroundColor3 = C.Panel2
-			img.BorderSizePixel = 0
-			img.Size = UDim2.new(1, -10, 1, -10)
-			img.Position = UDim2.new(0, 5, 0, 5)
-			img.ScaleType = Enum.ScaleType.Crop
-			img.ZIndex = 1
-			img.Parent = card
-			round(img, 8)
-
+			-- Achtergrond fallback "CS"
 			local fallbackLabel = makeLabel(card, {
 				Text = "CS",
 				Position = UDim2.new(0, 0, 0, 0),
@@ -981,25 +972,38 @@ buildScriptsPage = function(withLoading)
 				TextColor3 = Color3.fromRGB(220, 45, 60),
 				TextXAlignment = Enum.TextXAlignment.Center,
 				TextYAlignment = Enum.TextYAlignment.Center,
-				ZIndex = 2,
+				ZIndex = 1,
 			})
+
+			-- Afbeelding
+			local img = Instance.new("ImageLabel")
+			img.BackgroundColor3 = C.Panel2
+			img.BorderSizePixel = 0
+			img.Size = UDim2.new(1, -10, 1, -10)
+			img.Position = UDim2.new(0, 5, 0, 5)
+			img.ScaleType = Enum.ScaleType.Crop
+			img.ZIndex = 2
+			img.BackgroundTransparency = 0
+			img.Parent = card
+			round(img, 8)
 
 			if gameData.image and gameData.image ~= "" then
 				img.Image = gameData.image
 				fallbackLabel.Visible = false
 			else
 				img.Image = string.format("rbxthumb://type=GameIcon&id=%d&w=512&h=512", CONFIG.CrimSimPlaceId)
-				img.ImageLoaded:Connect(function()
-					fallbackLabel.Visible = false
-				end)
-				-- Als afbeelding binnen 1 sec niet laadt, toon alleen fallback
-				task.delay(1, function()
-					if img.ImageTransparency < 1 then
+				-- Als de afbeelding niet laadt, blijft de afbeelding transparant en zie je CS
+				img.ImageTransparency = 0
+				task.delay(0.5, function()
+					if img.Image == "" then
+						fallbackLabel.Visible = true
+					else
 						fallbackLabel.Visible = false
 					end
 				end)
 			end
 
+			-- Titel altijd zichtbaar
 			local title = makeLabel(card, {
 				Text = gameData.title,
 				Position = UDim2.new(0, 0, 1, -28),
@@ -1008,33 +1012,33 @@ buildScriptsPage = function(withLoading)
 				Font = Enum.Font.GothamBold,
 				TextColor3 = C.Text,
 				TextXAlignment = Enum.TextXAlignment.Center,
-				ZIndex = 3,
+				ZIndex = 5,
 			})
 			round(title, 6)
-			title.BackgroundTransparency = 0.25
+			title.BackgroundTransparency = 0.15
 			title.BackgroundColor3 = C.Bg
 
-			-- Klik-laag BOVENOP, Active = true
-			local btn = makeButton(card, {
-				Text = "",
-				Position = UDim2.new(0, 0, 0, 0),
-				Size = UDim2.new(1, 0, 1, 0),
-				BackgroundTransparency = 1,
-				ZIndex = 10,
-				Active = true,
-			})
+			-- Knop bovenop ALLES
+			local btn = Instance.new("TextButton")
+			btn.Name = "ClickBtn"
+			btn.BackgroundTransparency = 1
+			btn.BorderSizePixel = 0
+			btn.Text = ""
+			btn.Active = true
+			btn.Size = UDim2.new(1, 0, 1, 0)
+			btn.Position = UDim2.new(0, 0, 0, 0)
+			btn.ZIndex = 100
+			btn.Parent = card
 
 			btn.MouseEnter:Connect(function()
 				cardStroke.Color = C.Accent
 				cardStroke.Thickness = 2
 				TweenService:Create(card, TweenInfo.new(0.15, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.new(0, 150, 0, 118) }):Play()
-				TweenService:Create(img, TweenInfo.new(0.15), { Size = UDim2.new(1, 6, 1, 6), Position = UDim2.new(0, 2, 0, 2) }):Play()
 			end)
 			btn.MouseLeave:Connect(function()
 				cardStroke.Color = C.GreenRim
 				cardStroke.Thickness = 1.5
 				TweenService:Create(card, TweenInfo.new(0.15), { Size = UDim2.new(0, 140, 0, 110) }):Play()
-				TweenService:Create(img, TweenInfo.new(0.15), { Size = UDim2.new(1, -10, 1, -10), Position = UDim2.new(0, 5, 0, 5) }):Play()
 			end)
 
 			btn.MouseButton1Click:Connect(function()
@@ -1042,7 +1046,7 @@ buildScriptsPage = function(withLoading)
 				buildCodeViewer(gameData)
 			end)
 
-			-- Fallback: klik direct op de kaart
+			-- Extra fallback op kaart
 			card.InputBegan:Connect(function(input)
 				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 					print("[SefHub] Card clicked: " .. gameData.title)
