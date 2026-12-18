@@ -1,6 +1,6 @@
 -- ============================================================
 -- SefHub LOADER (ENGLISH) + 4s SPLASH + 4s GAME LOADING
--- + CRIMINAL SIMULATOR ESP (toggle, categories, distance 10-500)
+-- + CRIMINAL SIMULATOR ESP (Free Mouse, Categories, Distance 10-500)
 -- F2 = open/close GUI
 -- ============================================================
 
@@ -107,7 +107,6 @@ if not isCrimSim then
 	return
 end
 
--- ================= STATE =================
 local espEnabled = true
 local showGuard = true
 local showPolice = true
@@ -128,7 +127,6 @@ local tracked = {}
 local scanAcc = 0
 local scanInterval = 0.8
 
--- ================= GUI (ESP CONTROL PANEL) =================
 local gui = Instance.new("ScreenGui")
 gui.Name = "CrimSimESP_GUI"
 gui.ResetOnSpawn = false
@@ -201,7 +199,7 @@ makeToggle("Guard", 76, function() return showGuard end, function(v) showGuard =
 makeToggle("Police", 110, function() return showPolice end, function(v) showPolice = v end)
 makeToggle("NPC", 144, function() return showNPC end, function(v) showNPC = v end)
 
-lbl("Max Distance: 500", 184)
+local distLabel = lbl("Max Distance: 500", 184)
 
 local sliderBg = Instance.new("Frame")
 sliderBg.BackgroundColor3 = Color3.fromRGB(30,30,38)
@@ -227,7 +225,6 @@ sliderKnob.Size = UDim2.new(0, 12, 0, 22)
 sliderKnob.Parent = sliderBg
 local skc = Instance.new("UICorner"); skc.CornerRadius = UDim.new(0, 6); skc.Parent = sliderKnob
 
-local distLabel = lbl("Max Distance: 500", 184)
 local function setDistance(v)
 	v = math.clamp(math.floor(v), 10, 500)
 	maxDistance = v
@@ -259,7 +256,6 @@ UserInputService.InputEnded:Connect(function(input)
 	end
 end)
 
--- Free Mouse toggle
 local freeMouse = false
 local freeBtn = Instance.new("TextButton")
 freeBtn.BackgroundColor3 = Color3.fromRGB(30,30,38)
@@ -284,7 +280,6 @@ end)
 
 lbl("F3 = toggle ESP", 292, false)
 
--- ================= ESP LOGIC (OPTIMIZED) =================
 local function categorize(name)
 	local lower = name:lower()
 	for _, n in ipairs(GuardNames) do
@@ -506,9 +501,6 @@ print("[CrimSimESP] loaded. F3 = toggle ESP. Free mouse button on panel.")
 	},
 }
 
--- ============================================================
--- STATE
--- ============================================================
 local guiOpen = true
 local activeTab = "Home"
 local screenGui
@@ -611,12 +603,13 @@ local SetActiveTab
 local ClearContent
 
 -- ============================================================
--- 4s SPLASH SCREEN
+-- 4s SPLASH SCREEN (SOLID BACKGROUND)
 -- ============================================================
 local function buildSplash(onDone)
 	local splash = Instance.new("Frame")
 	splash.Name = "SefHubSplash"
 	splash.BackgroundColor3 = C.SplashBg
+	splash.BackgroundTransparency = 0
 	splash.BorderSizePixel = 0
 	splash.Size = UDim2.new(1, 0, 1, 0)
 	splash.ZIndex = 50
@@ -736,9 +729,6 @@ local function buildSplash(onDone)
 	end)
 end
 
--- ============================================================
--- GUI BUILD
--- ============================================================
 local function buildGUI()
 	local existing = PlayerGui:FindFirstChild("SefHubGUI")
 	if existing then existing:Destroy() end
@@ -757,6 +747,7 @@ local function buildGUI()
 	mainFrame = Instance.new("Frame")
 	mainFrame.Name = "Main"
 	mainFrame.BackgroundColor3 = C.Bg
+	mainFrame.BackgroundTransparency = 0
 	mainFrame.BorderSizePixel = 0
 	mainFrame.Position = UDim2.new(0.5, -480, 0.5, -300)
 	mainFrame.Size = UDim2.new(0, 960, 0, 600)
@@ -888,9 +879,6 @@ AddTab = function(tabName, onClick)
 	return btn
 end
 
--- ============================================================
--- HOME (ENGLISH)
--- ============================================================
 BuildHomePage = function()
 	ClearContent()
 	SetActiveTab("Home")
@@ -980,9 +968,6 @@ BuildHomePage = function()
 	browseBtn.MouseButton1Click:Connect(function() BuildScriptsPage(true) end)
 end
 
--- ============================================================
--- SCRIPTS BROWSE + HOVER + AUTO THUMBNAIL (512x512)
--- ============================================================
 BuildScriptsPage = function(withLoading)
 	ClearContent()
 	SetActiveTab("Scripts")
@@ -1073,9 +1058,6 @@ BuildScriptsPage = function(withLoading)
 				img.ImageLoaded:Connect(function()
 					fallbackLabel.Visible = false
 				end)
-				task.delay(2, function()
-					if img.Image == "" then fallbackLabel.Visible = true end
-				end)
 			end
 
 			local title = makeLabel(card, {
@@ -1091,11 +1073,13 @@ BuildScriptsPage = function(withLoading)
 			title.BackgroundTransparency = 0.25
 			title.BackgroundColor3 = C.Bg
 
+			-- Klik-laag: tekst/afbeelding blokkeren niet meer
 			local btn = makeButton(card, {
 				Text = "",
 				Position = UDim2.new(0, 0, 0, 0),
 				Size = UDim2.new(1, 0, 1, 0),
 				BackgroundTransparency = 1,
+				ZIndex = 5,
 			})
 
 			btn.MouseEnter:Connect(function()
@@ -1112,15 +1096,23 @@ BuildScriptsPage = function(withLoading)
 			end)
 
 			btn.MouseButton1Click:Connect(function()
+				print("[SefHub] Clicked game: " .. gameData.title)
 				BuildCodeViewer(gameData)
+			end)
+
+			card.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					print("[SefHub] Card clicked: " .. gameData.title)
+					BuildCodeViewer(gameData)
+				end
 			end)
 		end
 	end
 
 	if withLoading then
-		-- 4s game-loading screen
 		local overlay = Instance.new("Frame")
 		overlay.BackgroundColor3 = C.SplashBg
+		overlay.BackgroundTransparency = 0
 		overlay.BorderSizePixel = 0
 		overlay.Size = UDim2.new(1, 0, 1, 0)
 		overlay.ZIndex = 40
@@ -1198,9 +1190,6 @@ BuildScriptsPage = function(withLoading)
 	end
 end
 
--- ============================================================
--- CODE VIEWER + RUN WITH 4s GAME LOADING + 4s SCRIPT LOADING
--- ============================================================
 BuildCodeViewer = function(gameData)
 	ClearContent()
 	SetActiveTab("Scripts")
@@ -1335,7 +1324,6 @@ BuildCodeViewer = function(gameData)
 			return
 		end
 
-		-- 4s script-loading screen with game name
 		local loadGui = Instance.new("ScreenGui")
 		loadGui.Name = "SefHubScriptLoading"
 		loadGui.ResetOnSpawn = false
@@ -1344,6 +1332,7 @@ BuildCodeViewer = function(gameData)
 
 		local overlay = Instance.new("Frame")
 		overlay.BackgroundColor3 = C.SplashBg
+		overlay.BackgroundTransparency = 0
 		overlay.BorderSizePixel = 0
 		overlay.Size = UDim2.new(1, 0, 1, 0)
 		overlay.ZIndex = 60
@@ -1460,9 +1449,6 @@ BuildSettingsPage = function()
 	makeLabel(panel, { Text = "F2 = open/close GUI. F3 = ESP toggle.", Position = UDim2.new(0, 18, 0, 40), Size = UDim2.new(1, -30, 0, 22), TextSize = 14, TextColor3 = C.Text })
 end
 
--- ============================================================
--- TABS + F2 + START
--- ============================================================
 local function bindTabs()
 	tabButtons["Home"].MouseButton1Click:Connect(function() BuildHomePage() end)
 	tabButtons["Scripts"].MouseButton1Click:Connect(function() BuildScriptsPage(false) end)
